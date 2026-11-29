@@ -39,10 +39,30 @@ export interface notaasistentesieregistro {
   };
 }
 
+export interface notahistoricaasistentesieregistro {
+  studentId: string;
+  value: number;
+  period: {
+    name: string;
+    number: number;
+    endDate: Date;
+    academicYear: { year: number };
+  };
+  enrollment: { course: { name: string } };
+}
+
 export interface contextoasistentesieregistro {
   course: { id: string; name: string } | null;
   subject: { id: string; name: string; code: string } | null;
-  period: { id: string; name: string; number: number; isClosed: boolean } | null;
+  period: {
+    id: string;
+    name: string;
+    number: number;
+    isClosed: boolean;
+    startDate: Date;
+    endDate: Date;
+    academicYear: { year: number };
+  } | null;
 }
 
 export interface registroauditoriaasistentesie {
@@ -59,6 +79,11 @@ export interface repositorioasistentesie {
     filtros: datosseleccionasistentesie,
     periodId: string,
   ): Promise<notaasistentesieregistro[]>;
+  listarnotashistoricas(
+    studentIds: string[],
+    subjectId: string,
+    before: Date,
+  ): Promise<notahistoricaasistentesieregistro[]>;
   resumensha256(contenido: string): string;
   buscarauditoria(operationId: string): Promise<registroauditoriaasistentesie | null>;
   crearauditoria(datos: {

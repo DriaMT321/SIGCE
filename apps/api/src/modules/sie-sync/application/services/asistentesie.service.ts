@@ -49,6 +49,12 @@ export class servicioasistentesie {
         a.student.rude.localeCompare(b.student.rude),
     );
 
+    const historial = await this.repositorio.listarnotashistoricas(
+      [...new Set(ordenadas.map((nota) => nota.studentId))],
+      materia.id,
+      periodo.startDate,
+    );
+
     const fingerprint = this.repositorio.resumensha256(
       JSON.stringify({
         academicYearId: filtros.academicYearId,
@@ -70,7 +76,12 @@ export class servicioasistentesie {
     return {
       course: curso,
       subject: materia,
-      period: { number: periodo.number, name: periodo.name },
+      period: {
+        number: periodo.number,
+        name: periodo.name,
+        endDate: periodo.endDate.toISOString(),
+        academicYear: periodo.academicYear.year,
+      },
       grades: ordenadas.map((nota) => ({
         gradeId: nota.id,
         studentId: nota.studentId,
@@ -79,6 +90,17 @@ export class servicioasistentesie {
         lastName: nota.student.lastName,
         value: nota.value,
       })),
+      historicalGrades: historial
+        .filter((nota) => Number.isFinite(nota.value) && nota.value >= 0 && nota.value <= 100)
+        .map((nota) => ({
+          studentId: nota.studentId,
+          academicYear: nota.period.academicYear.year,
+          courseName: nota.enrollment.course.name,
+          periodNumber: nota.period.number,
+          periodName: nota.period.name,
+          periodEndDate: nota.period.endDate.toISOString(),
+          value: nota.value,
+        })),
       fingerprint,
     };
   }

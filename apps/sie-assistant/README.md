@@ -2,9 +2,11 @@
 
 Extensión de Chrome Manifest V3. La responsable abre su propia sesión en el SIE. El panel ofrece un modo **Acompañado**, que deja la revisión y el guardado en manos de la responsable, y un modo **Continuo**, que puede recorrer una cola de selecciones preparadas y pulsar Guardar en la interfaz visible del SIE tras una autorización explícita. En ambos modos, el resumen de SIGCE registra acciones y avisos observados; no acredita una conciliación oficial de las calificaciones.
 
-Durante el llenado aparece un cursor visual que señala el RUDE encontrado, el botón de calificaciones y la casilla de materia y trimestre. El indicador sigue las acciones reales del complemento; no mueve el mouse del usuario ni pulsa **Guardar**.
+Durante el llenado aparece un cursor visual con los colores de SIGCE. Resalta el RUDE, anima la pulsación del botón de calificaciones y señala la casilla de materia y trimestre. Es una guía superpuesta: no mueve el puntero físico. La extensión activa controles mediante la interfaz DOM visible y escribe en la casilla con eventos de entrada.
 
-El script de contenido solo opera en `https://academico.sie.gob.bo/*` y en las rutas de demostración configuradas. Lee el DOM visible y despacha `input`, `change` y `blur`; no hace solicitudes de red al SIE ni lee sus cookies o credenciales. El modo Acompañado no pulsa Guardar. El modo Continuo pulsa el control Guardar visible y requiere detectar un aviso de éxito de la página. Las solicitudes de red de la extensión se dirigen a la API de SIGCE.
+El script de contenido solo opera en `https://academico.sie.gob.bo/*` y en las rutas de demostración configuradas. Lee el DOM visible y despacha `input`, `change` y `blur`; no hace solicitudes de red al SIE ni lee sus cookies o credenciales. El modo Acompañado deja el guardado a la responsable. El modo Continuo pulsa el control Guardar visible y requiere detectar un aviso de éxito de la página. Las solicitudes de red de la extensión se dirigen a la API de SIGCE.
+
+Al preparar un lote, el panel presenta un gráfico del promedio publicado de la materia por trimestre para los mismos estudiantes, junto con una comparación individual de cada nota respecto a los períodos previos. El historial solo incluye calificaciones publicadas en SIGCE cuya fecha de cierre antecede al inicio del período seleccionado. La escala va de 0 a 100; la variación individual es descriptiva y no calcula una nota final.
 
 ## Construir e instalar
 

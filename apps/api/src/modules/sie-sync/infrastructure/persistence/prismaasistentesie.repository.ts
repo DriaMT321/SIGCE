@@ -33,7 +33,15 @@ export class repositorioasistentesieprisma implements repositorioasistentesie {
             number: filtros.periodNumber,
           },
         },
-        select: { id: true, name: true, number: true, isClosed: true },
+        select: {
+          id: true,
+          name: true,
+          number: true,
+          isClosed: true,
+          startDate: true,
+          endDate: true,
+          academicYear: { select: { year: true } },
+        },
       }),
     ]);
 
@@ -66,6 +74,32 @@ export class repositorioasistentesieprisma implements repositorioasistentesie {
           select: { rude: true, firstName: true, lastName: true },
         },
       },
+    });
+  }
+
+  listarnotashistoricas(studentIds: string[], subjectId: string, before: Date) {
+    if (studentIds.length === 0) return Promise.resolve([]);
+    return this.prisma.grade.findMany({
+      where: {
+        studentId: { in: studentIds },
+        subjectId,
+        publishedAt: { not: null },
+        period: { endDate: { lt: before }, isClosed: true },
+      },
+      select: {
+        studentId: true,
+        value: true,
+        period: {
+          select: {
+            name: true,
+            number: true,
+            endDate: true,
+            academicYear: { select: { year: true } },
+          },
+        },
+        enrollment: { select: { course: { select: { name: true } } } },
+      },
+      orderBy: [{ period: { endDate: 'asc' } }, { studentId: 'asc' }],
     });
   }
 

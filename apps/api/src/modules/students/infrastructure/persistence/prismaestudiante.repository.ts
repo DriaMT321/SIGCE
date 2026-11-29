@@ -144,7 +144,11 @@ export class repositorioestudianteprisma implements repositorioestudiantes {
     ]);
     return {
       items: elementos.map((elemento) =>
-        this.mapa(elemento, !consulta.parentUserId && !consulta.teacherUserId),
+        this.mapa(
+          elemento,
+          !consulta.parentUserId && !consulta.teacherUserId,
+          !consulta.teacherUserId,
+        ),
       ),
       total,
     };
@@ -185,7 +189,9 @@ export class repositorioestudianteprisma implements repositorioestudiantes {
         },
       },
     });
-    return estudiante ? this.mapa(estudiante, !idusuariofamiliar && !idusuariodocente) : null;
+    return estudiante
+      ? this.mapa(estudiante, !idusuariofamiliar && !idusuariodocente, !idusuariodocente)
+      : null;
   }
 
   async crear(
@@ -555,6 +561,7 @@ export class repositorioestudianteprisma implements repositorioestudiantes {
       studentParents?: unknown;
     },
     mostrarTutores = true,
+    incluirContactoPersonal = true,
   ): entidadestudiante {
     const valor = estudiante as NonNullable<
       Awaited<ReturnType<servicioprisma['student']['findFirst']>>
@@ -585,8 +592,8 @@ export class repositorioestudianteprisma implements repositorioestudiantes {
       lastName: valor.lastName,
       birthDate: valor.birthDate,
       gender: valor.gender,
-      address: valor.address,
-      phone: valor.phone,
+      address: incluirContactoPersonal ? valor.address : null,
+      phone: incluirContactoPersonal ? valor.phone : null,
       isActive: valor.isActive,
       createdAt: valor.createdAt,
       updatedAt: valor.updatedAt,

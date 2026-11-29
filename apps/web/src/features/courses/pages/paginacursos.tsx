@@ -9,6 +9,8 @@ import { Boton } from '../../../components/ui/boton';
 import { Entrada } from '../../../components/ui/entrada';
 import type { cursocatalogo } from '../application/catalogodecursos';
 import { cursoetiqueta } from '../../../lib/cursoetiqueta';
+import type { curso } from '../../../lib/esquemasapiacademica';
+import { ModalEstudiantesCurso } from '../components/modalestudiantescurso';
 
 const cursoformularioesquema = z.object({
   academicYearId: z.string().uuid('Selecciona una gestión'),
@@ -32,6 +34,7 @@ export const CursosPagina = ({
   const [buscar, establecerbuscar] = useState('');
   const [mostrarformulario, establecermostrarformulario] = useState(false);
   const [mostrarcreargestion, establecermostrarcreargestion] = useState(false);
+  const [cursoEstudiantes, setCursoEstudiantes] = useState<curso | null>(null);
   const [gestionano, establecergestionano] = useState(new Date().getFullYear());
   const [gestionnombre, establecergestionnombre] = useState(`Gestión ${new Date().getFullYear()}`);
   const [gestionfechainicio, establecergestionfechainicio] = useState(`${new Date().getFullYear()}-02-01`);
@@ -376,6 +379,17 @@ export const CursosPagina = ({
                     {escompleto ? 'Completo' : `${capacidad - cantidad} plazas`}
                   </span>
                 </div>
+
+                <div className="mt-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCursoEstudiantes(curso as unknown as curso)}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5 text-brand-300" />
+                    <span>Ver Estudiantes ({cantidad})</span>
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -498,6 +512,14 @@ export const CursosPagina = ({
             </form>
           </section>
         </div>
+      )}
+      {/* Modal: Ver Estudiantes del Curso (RF-Estudiantes) */}
+      {cursoEstudiantes && (
+        <ModalEstudiantesCurso
+          curso={cursoEstudiantes}
+          onCerrar={() => setCursoEstudiantes(null)}
+          currentRole={actualrol}
+        />
       )}
     </div>
   );

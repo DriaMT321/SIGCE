@@ -21,6 +21,9 @@ describe('Asistente de carga SIE', () => {
     name: 'Primer trimestre',
     number: 1,
     isClosed: true,
+    startDate: new Date('2026-09-01T00:00:00.000Z'),
+    endDate: new Date('2026-11-30T00:00:00.000Z'),
+    academicYear: { year: 2026 },
   };
   const nota = {
     id: gradeId,
@@ -46,7 +49,11 @@ describe('Asistente de carga SIE', () => {
       }),
     },
     academicPeriod: { findUnique: jest.fn().mockResolvedValue(periodo) },
-    grade: { findMany: jest.fn().mockResolvedValue([nota]) },
+    grade: {
+      findMany: jest.fn().mockImplementation((query) =>
+        'periodId' in (query.where ?? {}) ? Promise.resolve([nota]) : Promise.resolve([]),
+      ),
+    },
     auditLog: {
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({
@@ -68,7 +75,9 @@ describe('Asistente de carga SIE', () => {
       code: 'MAT',
     });
     prisma.academicPeriod.findUnique.mockResolvedValue(periodo);
-    prisma.grade.findMany.mockResolvedValue([nota]);
+    prisma.grade.findMany.mockImplementation((query) =>
+      'periodId' in (query.where ?? {}) ? Promise.resolve([nota]) : Promise.resolve([]),
+    );
     prisma.auditLog.findUnique.mockResolvedValue(null);
   });
 

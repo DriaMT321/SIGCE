@@ -31,6 +31,10 @@ import type {
 import { cursoetiqueta } from '../../../lib/cursoetiqueta';
 import { Planillaasistenciacurso } from '../components/planillaasistenciacurso';
 import { Boton } from '../../../components/ui/boton';
+import {
+  ModalFichaAcademicaEstudiante,
+  type EstudianteResumenProps,
+} from '../../students/components/modalfichaacademicaestudiante';
 
 const estadoconfiguracion: Record<
   asistenciaestado,
@@ -203,6 +207,10 @@ export const AsistenciaPagina = ({
   const [desdefiltro, establecerdesdefiltro] = useState('');
   const [hastafiltro, establecerhastafiltro] = useState('');
   const [pagina, establecerpagina] = useState(0);
+
+  // Modal Ficha Académica del Estudiante
+  const [estudianteFichaId, setEstudianteFichaId] = useState<string | null>(null);
+  const [estudianteFichaInfo, setEstudianteFichaInfo] = useState<EstudianteResumenProps | undefined>(undefined);
 
   // Matriz state
   const mesActualId = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
@@ -872,12 +880,27 @@ export const AsistenciaPagina = ({
                             {idx + 1}
                           </td>
                           <td className="py-2 px-3 border-r border-slate-100 bg-slate-50/30">
-                            <div className="font-semibold text-slate-900 truncate">
-                              {est.lastName} {est.firstName}
-                            </div>
-                            {est.rude && (
-                              <div className="text-[10px] font-mono text-slate-400">{est.rude}</div>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEstudianteFichaId(est.id);
+                                setEstudianteFichaInfo({
+                                  id: est.id,
+                                  firstName: est.firstName,
+                                  lastName: est.lastName,
+                                  rude: est.rude,
+                                });
+                              }}
+                              className="text-left group/btn focus:outline-none cursor-pointer w-full"
+                              title="Ver Ficha Académica del estudiante"
+                            >
+                              <div className="font-semibold text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors truncate">
+                                {est.lastName} {est.firstName}
+                              </div>
+                              {est.rude && (
+                                <div className="text-[10px] font-mono text-slate-400">{est.rude}</div>
+                              )}
+                            </button>
                           </td>
 
                           {diasMatriz.map((dia) => {
@@ -1039,7 +1062,7 @@ export const AsistenciaPagina = ({
 
             {/* Selected student pill */}
             {estudianteActualIndividual && (
-              <div className="flex items-center justify-between p-2.5 bg-brand-50/80 rounded-lg border border-brand-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-brand-50/80 rounded-lg border border-brand-200">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand-700 text-white font-mono">
                     {estudianteActualIndividual.rude || 'RUDE'}
@@ -1048,9 +1071,27 @@ export const AsistenciaPagina = ({
                     {estudianteActualIndividual.lastName} {estudianteActualIndividual.firstName}
                   </span>
                 </div>
-                <span className="text-xs font-mono font-semibold text-brand-800">
-                  {metricasIndividual.total} partes registrados en el periodo
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono font-semibold text-brand-800">
+                    {metricasIndividual.total} partes registrados
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEstudianteFichaId(estudianteActualIndividual.id);
+                      setEstudianteFichaInfo({
+                        id: estudianteActualIndividual.id,
+                        firstName: estudianteActualIndividual.firstName,
+                        lastName: estudianteActualIndividual.lastName,
+                        rude: estudianteActualIndividual.rude,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5 text-brand-600" />
+                    <span>Ver Ficha Académica</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1318,7 +1359,25 @@ export const AsistenciaPagina = ({
                       return (
                         <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-medium text-slate-900">
-                            {r.student.lastName} {r.student.firstName}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const sId = r.student.id || r.studentId;
+                                setEstudianteFichaId(sId);
+                                setEstudianteFichaInfo({
+                                  id: sId,
+                                  firstName: r.student.firstName,
+                                  lastName: r.student.lastName,
+                                  rude: r.student.rude,
+                                });
+                              }}
+                              className="text-left group/btn focus:outline-none cursor-pointer"
+                              title="Ver Ficha Académica del estudiante"
+                            >
+                              <span className="font-semibold text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors">
+                                {r.student.lastName} {r.student.firstName}
+                              </span>
+                            </button>
                           </td>
                           <td className="py-3 px-4 text-slate-600">
                             {cursoetiqueta(r.course.name)}
@@ -1507,12 +1566,29 @@ export const AsistenciaPagina = ({
                             {idx + 1}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-bold text-slate-900">{j.studentName}</div>
-                            {j.studentRude && (
-                              <div className="text-[10px] text-slate-400 font-mono">
-                                RUDE: {j.studentRude}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEstudianteFichaId(j.studentId);
+                                setEstudianteFichaInfo({
+                                  id: j.studentId,
+                                  firstName: j.studentName.split(' ')[0] || '',
+                                  lastName: j.studentName.split(' ').slice(1).join(' ') || '',
+                                  rude: j.studentRude,
+                                });
+                              }}
+                              className="text-left group/btn focus:outline-none cursor-pointer"
+                              title="Ver Ficha Académica del estudiante"
+                            >
+                              <div className="font-bold text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors">
+                                {j.studentName}
                               </div>
-                            )}
+                              {j.studentRude && (
+                                <div className="text-[10px] text-slate-400 font-mono">
+                                  RUDE: {j.studentRude}
+                                </div>
+                              )}
+                            </button>
                           </td>
                           <td className="py-3 px-3">
                             <div className="font-semibold text-slate-800">
@@ -1994,6 +2070,20 @@ export const AsistenciaPagina = ({
             </div>
           </div>
         </div>
+      )}
+      {/* Modal Ficha Académica del Estudiante */}
+      {estudianteFichaId && (
+        <ModalFichaAcademicaEstudiante
+          studentId={estudianteFichaId}
+          isOpen={Boolean(estudianteFichaId)}
+          onClose={() => {
+            setEstudianteFichaId(null);
+            setEstudianteFichaInfo(undefined);
+          }}
+          currentRole={actualrol}
+          courseId={matrizcursoid || undefined}
+          initialStudent={estudianteFichaInfo}
+        />
       )}
     </div>
   );

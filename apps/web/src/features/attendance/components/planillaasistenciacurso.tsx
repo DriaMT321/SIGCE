@@ -3,6 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCircle2, ChevronDown, Loader2, Sparkles, Users } from 'lucide-react';
 import { Boton } from '../../../components/ui/boton';
 import { cursoetiqueta } from '../../../lib/cursoetiqueta';
+import {
+  ModalFichaAcademicaEstudiante,
+  type EstudianteResumenProps,
+} from '../../students/components/modalfichaacademicaestudiante';
 import type {
   asistenciaestado,
   asistenciacursoopcion,
@@ -58,6 +62,8 @@ export function Planillaasistenciacurso({
     registrados: number;
     ausencias: number;
   } | null>(null);
+  const [estudianteFichaId, setEstudianteFichaId] = useState<string | null>(null);
+  const [estudianteFichaInfo, setEstudianteFichaInfo] = useState<EstudianteResumenProps | undefined>(undefined);
 
   // Auto-select initial course if empty
   useEffect(() => {
@@ -361,7 +367,24 @@ export function Planillaasistenciacurso({
                           {idx + 1}
                         </td>
                         <td className="p-2.5 font-medium text-slate-900">
-                          {nombre}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEstudianteFichaId(estudiante.id);
+                              setEstudianteFichaInfo({
+                                id: estudiante.id,
+                                firstName: estudiante.firstName,
+                                lastName: estudiante.lastName,
+                                rude: estudiante.rude,
+                              });
+                            }}
+                            className="text-left group/btn focus:outline-none cursor-pointer"
+                            title="Ver Ficha Académica del estudiante"
+                          >
+                            <span className="font-semibold text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors">
+                              {nombre}
+                            </span>
+                          </button>
                           {existente && (
                             <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-mono">
                               Guardado previo
@@ -468,6 +491,20 @@ export function Planillaasistenciacurso({
             </Boton>
           </div>
         </>
+      )}
+      {/* Modal Ficha Académica del Estudiante */}
+      {estudianteFichaId && (
+        <ModalFichaAcademicaEstudiante
+          studentId={estudianteFichaId}
+          isOpen={Boolean(estudianteFichaId)}
+          onClose={() => {
+            setEstudianteFichaId(null);
+            setEstudianteFichaInfo(undefined);
+          }}
+          currentRole={esDocente ? 'TEACHER' : 'ADMINISTRATIVE'}
+          courseId={cursoid || undefined}
+          initialStudent={estudianteFichaInfo}
+        />
       )}
     </section>
   );

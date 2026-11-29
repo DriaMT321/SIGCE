@@ -66,7 +66,7 @@ const navegacionsecciones: navegacionseccion[] = [
         name: 'Cursos',
         href: '/dashboard/courses',
         icon: BookOpen,
-        roles: ['ADMINISTRATIVE', 'SECRETARY'],
+        roles: ['ADMINISTRATIVE', 'SECRETARY', 'TEACHER'],
       },
       {
         name: 'Horarios',
@@ -225,10 +225,9 @@ export const Barralateral: React.FC = () => {
                     to={elemento.href}
                     end={elemento.href === '/dashboard'}
                     className={({ isActive: estaactivo }) =>
-                      `flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
-                        estaactivo
-                          ? 'bg-brand-900/40 text-white font-semibold border-l-2 border-brand-500 shadow-2xs'
-                          : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+                      `flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${estaactivo
+                        ? 'bg-brand-900/40 text-white font-semibold border-l-2 border-brand-500 shadow-2xs'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
                       }`
                     }
                   >

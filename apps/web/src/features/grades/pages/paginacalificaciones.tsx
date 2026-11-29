@@ -32,6 +32,10 @@ import { CalificacionCorreccionesPanel } from '../components/panelcorreccionesca
 import { cursoetiqueta, turnoetiqueta } from '../../../lib/cursoetiqueta';
 import { materiacorrespondealgrado } from '../../../lib/materiaspornivel';
 import { cargarcalificacionesplanilla, interpretarcalificacion, prepararcalificacionesplanilla } from '../application/planillacalificaciones';
+import {
+  ModalFichaAcademicaEstudiante,
+  type EstudianteResumenProps,
+} from '../../students/components/modalfichaacademicaestudiante';
 
 const calificacionformularioesquema = z.object({
   enrollmentId: z.string().uuid('Selecciona una matrícula'),
@@ -79,6 +83,8 @@ export const CalificacionesPagina = ({
   const [busquedaestudiante, establecerbusquedaestudiante] = useState('');
   const [filtrocursoindividual, establecerfiltrocursoindividual] = useState('');
   const [cierrevistaprevia, establecercierrevistaprevia] = useState<calificacioncierrevistaprevia | null>(null);
+  const [estudianteFichaId, setEstudianteFichaId] = useState<string | null>(null);
+  const [estudianteFichaInfo, setEstudianteFichaInfo] = useState<EstudianteResumenProps | undefined>(undefined);
 
   // Course Roster State (BP-12 Planilla Grupal)
   const [seleccionadocursoid, establecerseleccionadocursoid] = useState<string>('');
@@ -1027,10 +1033,26 @@ export const CalificacionesPagina = ({
                             {estado.rude}
                           </td>
                           <td className="px-3 py-2.5">
-                            <p className="font-semibold text-slate-900">
-                              {estado.lastName}, {estado.firstName}
-                            </p>
-                            <span className="text-xs text-slate-400">CI: {estado.ci}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEstudianteFichaId(estado.id);
+                                setEstudianteFichaInfo({
+                                  id: estado.id,
+                                  firstName: estado.firstName,
+                                  lastName: estado.lastName,
+                                  rude: estado.rude,
+                                  ci: estado.ci,
+                                });
+                              }}
+                              className="text-left group/btn focus:outline-none cursor-pointer"
+                              title="Ver Ficha Académica del estudiante"
+                            >
+                              <p className="font-semibold text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors">
+                                {estado.lastName}, {estado.firstName}
+                              </p>
+                              <span className="text-xs text-slate-400">CI: {estado.ci}</span>
+                            </button>
                           </td>
                           <td className="px-3 py-2.5 text-center">
                             <input
@@ -1191,12 +1213,27 @@ export const CalificacionesPagina = ({
                     return (
                       <tr key={calificacion.id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3 pl-5 pr-3">
-                          <p className="font-medium text-slate-900">
-                            {calificacion.student.lastName}, {calificacion.student.firstName}
-                          </p>
-                          <span className="font-mono text-xs text-slate-400">
-                            {calificacion.student.rude}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEstudianteFichaId(calificacion.student.id);
+                              setEstudianteFichaInfo({
+                                id: calificacion.student.id,
+                                firstName: calificacion.student.firstName,
+                                lastName: calificacion.student.lastName,
+                                rude: calificacion.student.rude,
+                              });
+                            }}
+                            className="text-left group/btn focus:outline-none cursor-pointer"
+                            title="Ver Ficha Académica del estudiante"
+                          >
+                            <p className="font-medium text-slate-900 group-hover/btn:text-brand-600 group-hover/btn:underline transition-colors">
+                              {calificacion.student.lastName}, {calificacion.student.firstName}
+                            </p>
+                            <span className="font-mono text-xs text-slate-400">
+                              {calificacion.student.rude}
+                            </span>
+                          </button>
                         </td>
                         <td className="px-3 py-3">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">
@@ -1366,6 +1403,20 @@ export const CalificacionesPagina = ({
             </form>
           </section>
         </div>
+      )}
+      {/* Modal Ficha Académica del Estudiante */}
+      {estudianteFichaId && (
+        <ModalFichaAcademicaEstudiante
+          studentId={estudianteFichaId}
+          isOpen={Boolean(estudianteFichaId)}
+          onClose={() => {
+            setEstudianteFichaId(null);
+            setEstudianteFichaInfo(undefined);
+          }}
+          currentRole={actualrol}
+          courseId={seleccionadocursoid || listacursoid || undefined}
+          initialStudent={estudianteFichaInfo}
+        />
       )}
     </div>
   );

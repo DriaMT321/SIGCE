@@ -89,6 +89,10 @@ export const academicoapi = {
     });
     return listarrespuesta(estudianteesquema).parse(respuesta.data);
   },
+  async obtenerestudiante(id: string) {
+    const respuesta = await clienteapi.get(`/students/${id}`);
+    return datosrespuesta(estudianteesquema).parse(respuesta.data).data;
+  },
   async crearestudiante(datos: estudianteregistroentrada) {
     const respuesta = await clienteapi.post('/students', datos);
     return datosrespuesta(

@@ -7,11 +7,22 @@ export interface SigceGrade {
   value: number;
 }
 
+export interface SigceHistoricalGrade {
+  studentId: string;
+  academicYear: number;
+  courseName: string;
+  periodNumber: number;
+  periodName: string;
+  periodEndDate: string;
+  value: number;
+}
+
 export interface GradePlan {
   course: { id: string; name: string };
   subject: { id: string; name: string; code: string };
-  period: { number: number; name: string };
+  period: { number: number; name: string; endDate?: string; academicYear?: number };
   grades: SigceGrade[];
+  historicalGrades?: SigceHistoricalGrade[];
   fingerprint: string;
 }
 

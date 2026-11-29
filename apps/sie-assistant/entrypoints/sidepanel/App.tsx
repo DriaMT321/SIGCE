@@ -227,6 +227,162 @@ function IconExternalLink({ size = 15 }: { size?: number }) {
   );
 }
 
+type GradeComparisonPoint = {
+  key: string;
+  academicYear: number;
+  periodNumber: number;
+  periodName: string;
+  periodEndDate: string;
+  average: number;
+  studentCount: number;
+  current: boolean;
+};
+
+function comparisonPoints(plan: GradePlan): GradeComparisonPoint[] {
+  const periods = new Map<string, {
+    academicYear: number;
+    periodNumber: number;
+    periodName: string;
+    periodEndDate: string;
+    values: Map<string, number>;
+  }>();
+
+  for (const grade of plan.historicalGrades ?? []) {
+    const key = `${grade.academicYear}:${grade.periodNumber}`;
+    const period = periods.get(key) ?? {
+      academicYear: grade.academicYear,
+      periodNumber: grade.periodNumber,
+      periodName: grade.periodName,
+      periodEndDate: grade.periodEndDate,
+      values: new Map<string, number>(),
+    };
+    period.values.set(grade.studentId, grade.value);
+    periods.set(key, period);
+  }
+
+  const prior = [...periods.entries()].map(([key, period]) => {
+    const values = [...period.values.values()];
+    return {
+      key,
+      academicYear: period.academicYear,
+      periodNumber: period.periodNumber,
+      periodName: period.periodName,
+      periodEndDate: period.periodEndDate,
+      average: values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1),
+      studentCount: values.length,
+      current: false,
+    };
+  });
+
+  const currentValues = plan.grades.map((grade) => grade.value);
+  const current: GradeComparisonPoint = {
+    key: `current:${plan.period.academicYear ?? 0}:${plan.period.number}`,
+    academicYear: plan.period.academicYear ?? new Date().getFullYear(),
+    periodNumber: plan.period.number,
+    periodName: plan.period.name,
+    periodEndDate: plan.period.endDate ?? new Date().toISOString(),
+    average: currentValues.reduce((sum, value) => sum + value, 0) / Math.max(currentValues.length, 1),
+    studentCount: currentValues.length,
+    current: true,
+  };
+
+  return [...prior, current].sort(
+    (left, right) => new Date(left.periodEndDate).getTime() - new Date(right.periodEndDate).getTime(),
+  );
+}
+
+function GradeHistoryChart({ plan }: { plan: GradePlan }) {
+  const points = comparisonPoints(plan).slice(-7);
+  const chart = { width: 360, height: 172, left: 29, right: 9, top: 12, bottom: 37 };
+  const plotWidth = chart.width - chart.left - chart.right;
+  const plotHeight = chart.height - chart.top - chart.bottom;
+  const coordinates = points.map((point, index) => ({
+    point,
+    x: points.length === 1 ? chart.left + plotWidth / 2 : chart.left + (plotWidth * index) / (points.length - 1),
+    y: chart.top + ((100 - Math.max(0, Math.min(100, point.average))) / 100) * plotHeight,
+  }));
+  const line = coordinates.map((point) => `${point.x},${point.y}`).join(' ');
+  const current = points.find((point) => point.current);
+  const historicalCount = (plan.historicalGrades ?? []).length;
+
+  return (
+    <section className="history-chart-card" aria-labelledby="grade-history-heading">
+      <div className="history-chart-heading">
+        <div>
+          <h3 id="grade-history-heading">Evolución en SIGCE</h3>
+          <p>{plan.subject.name} · promedio de estudiantes con nota publicada</p>
+        </div>
+        {current && <strong className="history-current-average">{current.average.toFixed(1)}</strong>}
+      </div>
+      {historicalCount === 0 ? (
+        <p className="history-chart-empty">No hay trimestres anteriores publicados para este grupo y materia. El punto muestra el período seleccionado.</p>
+      ) : (
+        <p className="history-chart-caption">Trimestres anteriores al seleccionado y período actual · {historicalCount} registros previos disponibles</p>
+      )}
+      <svg className="history-chart" viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label={`Promedio de ${plan.subject.name} por trimestre. El punto actual marca ${current?.average.toFixed(1) ?? 'sin datos'}.`}>
+        {[0, 50, 100].map((tick) => {
+          const y = chart.top + ((100 - tick) / 100) * plotHeight;
+          return <g key={tick}>
+            <line x1={chart.left} y1={y} x2={chart.width - chart.right} y2={y} className="history-chart-grid" />
+            <text x={chart.left - 6} y={y + 3} textAnchor="end" className="history-chart-axis">{tick}</text>
+          </g>;
+        })}
+        {coordinates.length > 1 && <polyline points={line} className="history-chart-line" />}
+        {coordinates.map(({ point, x, y }) => <g key={point.key}>
+          <title>{`${point.academicYear} · ${point.periodName}: promedio ${point.average.toFixed(1)} entre ${point.studentCount} estudiantes`}</title>
+          <circle cx={x} cy={y} r={point.current ? 5 : 4} className={point.current ? 'history-chart-point current' : 'history-chart-point'} />
+          <text x={x} y={chart.height - 17} textAnchor="middle" className={point.current ? 'history-chart-label current' : 'history-chart-label'}>{`${String(point.academicYear).slice(-2)} T${point.periodNumber}`}</text>
+        </g>)}
+      </svg>
+      <div className="history-point-list" aria-label="Valores por período">
+        {points.map((point) => <div key={point.key} className={point.current ? 'history-point-summary current' : 'history-point-summary'}>
+          <span>{point.academicYear} · T{point.periodNumber}</span>
+          <strong>{point.average.toFixed(1)}</strong>
+          <small>{point.studentCount} est.</small>
+        </div>)}
+      </div>
+      <div className="history-chart-legend"><span><i /> Promedio de notas publicadas</span><span>Escala de 0 a 100</span></div>
+    </section>
+  );
+}
+
+function StudentGradeHistory({ plan, studentId, currentValue }: { plan: GradePlan; studentId: string; currentValue: number }) {
+  const grades = (plan.historicalGrades ?? [])
+    .filter((grade) => grade.studentId === studentId)
+    .sort((left, right) => new Date(right.periodEndDate).getTime() - new Date(left.periodEndDate).getTime());
+
+  return (
+    <section className="individual-history" aria-labelledby="individual-history-heading">
+      <div className="individual-history-heading">
+        <div>
+          <h3 id="individual-history-heading">Notas anteriores de {plan.subject.name}</h3>
+          <p>Calificaciones publicadas antes del período seleccionado</p>
+        </div>
+        <span className="history-now-pill">Actual {currentValue}</span>
+      </div>
+      {grades.length === 0 ? (
+        <p className="individual-history-empty">No hay notas anteriores publicadas para este estudiante en esta materia.</p>
+      ) : (
+        <div className="individual-history-list">
+          {grades.map((grade) => {
+            const difference = currentValue - grade.value;
+            const differenceLabel = difference > 0 ? `+${difference}` : String(difference);
+            return <div className="individual-history-row" key={`${grade.academicYear}:${grade.periodNumber}`}>
+              <div className="individual-history-period">
+                <strong>{grade.academicYear} · {grade.periodName}</strong>
+                <small>{grade.courseName}</small>
+              </div>
+              <span className="individual-history-value">{grade.value}</span>
+              <span className={`history-difference ${difference > 0 ? 'up' : difference < 0 ? 'down' : 'even'}`} title="Nota actual menos nota del período anterior">{differenceLabel}</span>
+            </div>;
+          })}
+        </div>
+      )}
+      <p className="history-method-note">La variación compara la nota seleccionada con cada trimestre previo; no calcula una nota final.</p>
+    </section>
+  );
+}
+
 export function App() {
   const [tabId, setTabId] = useState<number | null>(null);
   const [portalUrl, setPortalUrl] = useState('');
@@ -1819,6 +1975,8 @@ export function App() {
             )}
           </div>
 
+          {plan.grades.length > 0 && <GradeHistoryChart plan={plan} />}
+
           {plan.grades.length > 0 && (
             <div className="progress-wrap">
               <div className="progress-labels">
@@ -1949,6 +2107,8 @@ export function App() {
             </div>
             <span className="grade-value">{current.value}</span>
           </div>
+
+          <StudentGradeHistory plan={plan} studentId={current.studentId} currentValue={current.value} />
 
           {fillResult && 'detail' in fillResult && (
             <div className={`status-box ${fillResult.ok ? 'good' : 'bad'}`}>
